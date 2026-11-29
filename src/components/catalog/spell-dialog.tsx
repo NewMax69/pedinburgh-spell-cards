@@ -6,7 +6,7 @@ import { FixedCard } from "@/components/card/scaled-card";
 import { Button } from "@/components/ui/button";
 import { SCHOOL_META, normalizeSchool } from "@/lib/schools";
 import { levelText, useUnits } from "@/lib/client-store";
-import { convertRange } from "@/lib/units";
+import { convertRange, convertText } from "@/lib/units";
 import type { Spell } from "@/lib/types";
 
 export function SpellDialog({
@@ -149,7 +149,7 @@ export function SpellDialog({
               Официальное описание
             </p>
             <div className="mt-2 whitespace-pre-line font-display text-[15px] leading-[1.45] text-ink-soft">
-              {spell.official || paragraphs.join("\n\n")}
+              {units === "ft" ? convertText(spell.official || paragraphs.join("\n\n")) : spell.official || paragraphs.join("\n\n")}
             </div>
           </div>
         </div>

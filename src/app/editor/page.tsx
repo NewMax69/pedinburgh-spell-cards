@@ -150,6 +150,8 @@ export default function EditorPage() {
   const [busy, setBusy] = useState(false);
   const [overflow, setOverflow] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
+  const [customPresets, setCustomPresets] = useState<{ name: string; theme: CardTheme }[]>([]);
+  const [presetName, setPresetName] = useState("");
   const artRef = useRef<HTMLTextAreaElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const upgradeRef = useRef<HTMLTextAreaElement>(null);
@@ -285,6 +287,15 @@ export default function EditorPage() {
     }
   };
 
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("pedinburgh:themePresets");
+      if (raw) setCustomPresets(JSON.parse(raw) as { name: string; theme: CardTheme }[]);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
   if (!draft) {
     return (
       <div className="min-h-dvh">
@@ -297,6 +308,22 @@ export default function EditorPage() {
   }
 
   const theme = { ...DEFAULT_THEME, ...(draft.theme ?? {}) };
+
+  const savePreset = () => {
+    const name = presetName.trim();
+    if (!name) return;
+    const next = [...customPresets.filter((item) => item.name !== name), { name, theme }];
+    setCustomPresets(next);
+    localStorage.setItem("pedinburgh:themePresets", JSON.stringify(next));
+    setPresetName("");
+    toast.success(`Шаблон «${name}» сохранён`);
+  };
+
+  const removePreset = (name: string) => {
+    const next = customPresets.filter((item) => item.name !== name);
+    setCustomPresets(next);
+    localStorage.setItem("pedinburgh:themePresets", JSON.stringify(next));
+  };
   const isExisting = cards.some((card) => card.id === draft.id);
 
   return (
@@ -615,39 +642,66 @@ export default function EditorPage() {
             <section className="rounded-2xl border border-line bg-white/70 p-4">
               <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Оформление</p>
               <div className="flex flex-wrap gap-2">
-                {THEMES.map((preset) => (
-                  <button
-                    key={preset.name}
-                    type="button"
-                    onClick={() => update({ theme: preset.theme })}
-                    className={cn(
-                      "flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[12px] font-semibold transition-colors",
-                      theme.header === preset.theme.header
-                        ? "border-accent bg-accent-soft text-accent-deep"
-                        : "border-line-strong bg-white hover:border-ink/25"
-                    )}
-                  >
-                    <span
-                      className="h-4 w-4 rounded border border-black/10"
-                      style={{ background: preset.theme.header }}
-                    />
-                    {preset.name}
-                  </button>
+                {[...THEMES, ...customPresets].map((preset) => (
+                  <span key={preset.name} className="inline-flex items-center">
+                    <button
+                      type="button"
+                      onClick={() => update({ theme: preset.theme })}
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[12px] font-semibold transition-colors",
+                        theme.header === preset.theme.header
+                          ? "border-accent bg-accent-soft text-accent-deep"
+                          : "border-line-strong bg-white hover:border-ink/25"
+                      )}
+                    >
+                      <span
+                        className="h-4 w-4 rounded border border-black/10"
+                        style={{ background: preset.theme.header }}
+                      />
+                      {preset.name}
+                    </button>
+                    {customPresets.some((item) => item.name === preset.name) ? (
+                      <button
+                        type="button"
+                        onClick={() => removePreset(preset.name)}
+                        aria-label={`Удалить шаблон ${preset.name}`}
+                        className="-ml-1 grid h-5 w-5 place-items-center rounded text-muted hover:text-danger"
+                      >
+                        ×
+                      </button>
+                    ) : null}
+                  </span>
                 ))}
               </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="mt-2 flex max-w-[520px] gap-2">
+                <input
+                  className={cn(FIELD, "h-8 flex-1 text-[12px]")}
+                  placeholder="Название своего шаблона"
+                  value={presetName}
+                  onChange={(event) => setPresetName(event.target.value)}
+                />
+                <Button variant="secondary" size="sm" className="h-8" onClick={savePreset}>
+                  Сохранить шаблон
+                </Button>
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {(
                   [
                     ["Шапка", "header"],
+                    ["Рамка", "frame"],
+                    ["Значок", "badge"],
                     ["Бумага", "paper"],
-                    ["Текст", "ink"],
+                    ["Заголовок", "title"],
+                    ["Текст", "body"],
+                    ["Подпись", "footer"],
                   ] as const
                 ).map(([label, key]) => (
                   <label key={key} className="flex items-center gap-2">
                     <input
                       type="color"
-                      value={theme[key]}
+                      value={theme[key] ?? theme.ink}
                       onChange={(event) => {
                         const value = event.target.value;
                         const follows = theme.accent.toLowerCase() === theme.header.toLowerCase();
@@ -681,16 +735,9 @@ export default function EditorPage() {
 
               <div className="mt-3 divide-y divide-line/60">
                 <Switch
-                  checked={theme.accent.toLowerCase() === theme.header.toLowerCase()}
-                  onChange={(value) =>
-                    update({
-                      theme: value
-                        ? ({ ...theme, accent: theme.header } as CardTheme)
-                        : ({ ...theme, accent: "#8FD48C" } as CardTheme),
-                    })
-                  }
-                  label="Акцент как у шапки"
-                  hint="Выключите, чтобы задать отдельный цвет"
+                  checked={!!draft.artInHeader}
+                  onChange={(value) => update({ artInHeader: value })}
+                  label="Вместо компонентов — художественное описание"
                 />
                 <Switch
                   checked={draft.showArt !== false}
@@ -708,9 +755,17 @@ export default function EditorPage() {
                   label="Строка компонентов"
                 />
                 <Switch
-                  checked={!!draft.artInHeader}
-                  onChange={(value) => update({ artInHeader: value })}
-                  label="Вместо компонентов — художественное описание"
+                  checked={theme.accent.toLowerCase() !== theme.header.toLowerCase()}
+                  onChange={(value) =>
+                    update({
+                      theme: {
+                        ...theme,
+                        accent: value ? "#8FD48C" : theme.header,
+                      } as CardTheme,
+                    })
+                  }
+                  label="Свой цвет акцента"
+                  hint="Включите, чтобы менять акцент отдельно от шапки"
                 />
               </div>
             </section>

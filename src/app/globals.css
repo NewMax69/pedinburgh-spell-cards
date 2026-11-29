@@ -153,3 +153,18 @@
     display: none !important;
   }
 }
+
+/* курсор для интерактивных элементов */
+button:not(:disabled),
+[role="button"],
+summary,
+select,
+input[type="color"],
+input[type="checkbox"],
+input[type="range"] {
+  cursor: pointer;
+}
+input:not([type="color"]):not([type="checkbox"]):not([type="range"]),
+textarea {
+  cursor: text;
+}

@@ -23,7 +23,7 @@ import { dataUrlToBytes, resolveArtSrc } from "./art-src";
 import { getFramePng, clipArtPng } from "./frame-png";
 import { fontsReady } from "./measure";
 import { getUnits } from "./client-store";
-import { convertRange } from "./units";
+import { convertRange, convertText } from "./units";
 import { DEFAULT_THEME, type Spell } from "./types";
 
 const FONT_FILES = {
@@ -149,7 +149,16 @@ async function drawCard(
   images: Map<string, PDFImage | null>
 ) {
   const units = getUnits();
-  const display = units === "ft" ? { ...spell, range: convertRange(spell.range, units) } : spell;
+  const display =
+    units === "ft"
+      ? {
+          ...spell,
+          range: convertRange(spell.range, units),
+          art: convertText(spell.art),
+          body: spell.body.map(convertText),
+          upgrade: convertText(spell.upgrade),
+        }
+      : spell;
   const layout = getCardLayout(display, {
     showArt: spell.showArt,
     showUpgrade: spell.showUpgrade,
@@ -187,7 +196,7 @@ async function drawCard(
       height: 54,
     });
   }
-  const frameSrc = await getFramePng(theme.ink, theme.paper);
+  const frameSrc = await getFramePng(theme.frame ?? theme.ink, theme.paper);
   const frame = await embedImage(doc, frameSrc, images);
   if (frame) {
     page.drawImage(frame, {
@@ -219,7 +228,7 @@ async function drawCard(
   page.drawSvgPath(BADGE_PATH, {
     x: x + BADGE.x,
     y: yTop - BADGE.y,
-    color: ink,
+    color: hexToRgb(theme.badge ?? theme.ink),
   });
   const innerScale = 0.9;
   page.drawSvgPath(BADGE_PATH, {
@@ -244,7 +253,7 @@ async function drawCard(
       layout.title.size,
       fonts,
       false,
-      ink,
+      hexToRgb(theme.title ?? theme.ink),
       true
     );
   }
@@ -298,7 +307,7 @@ async function drawCard(
       layout.body.size,
       fonts,
       true,
-      ink
+      hexToRgb(theme.body ?? theme.ink)
     );
   }
 
@@ -316,7 +325,7 @@ async function drawCard(
     y: yTop - (FOOTER.y + baselineOffset(fonts, layout.footer.size, FOOTER.h)),
     size: layout.footer.size,
     font: fonts.italic,
-    color: ink,
+    color: hexToRgb(theme.footer ?? theme.ink),
   });
 }
 

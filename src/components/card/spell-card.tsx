@@ -22,7 +22,7 @@ import { DEFAULT_THEME, type RenderOptions, type Spell } from "@/lib/types";
 import { placeholderArt } from "@/lib/art";
 import { getImage } from "@/lib/idb";
 import { useUnits } from "@/lib/client-store";
-import { convertRange } from "@/lib/units";
+import { convertRange, convertText } from "@/lib/units";
 import { normalizeSchool } from "@/lib/schools";
 import { cn } from "@/lib/cn";
 
@@ -48,7 +48,7 @@ function useSpellArt(spell: Spell) {
   useEffect(() => {
     let alive = true;
     const fallback = () => {
-      const url = placeholderArt(spell.name, school);
+      const url = placeholderArt(spell.id, school);
       if (alive) setSrc(url);
     };
     if (!spell.image) {
@@ -71,7 +71,7 @@ function useSpellArt(spell: Spell) {
     };
   }, [spell.image, spell.name, school]);
 
-  return { src, onError: () => setSrc(placeholderArt(spell.name, school)) };
+  return { src, onError: () => setSrc(placeholderArt(spell.id, school)) };
 }
 
 interface LinesProps {
@@ -80,9 +80,10 @@ interface LinesProps {
   y: number;
   italic?: boolean;
   weight?: number;
+  color?: string;
 }
 
-function TextLines({ layout, x, y, italic = false, weight = 400 }: LinesProps) {
+function TextLines({ layout, x, y, italic = false, weight = 400, color }: LinesProps) {
   return (
     <>
       {layout.lines.map((line, index) => (
@@ -96,6 +97,7 @@ function TextLines({ layout, x, y, italic = false, weight = 400 }: LinesProps) {
             lineHeight: `${layout.lineHeight}pt`,
             fontStyle: italic ? "italic" : "normal",
             whiteSpace: "nowrap",
+            color,
           }}
         >
           {line.runs.map((run, runIndex) => (
@@ -135,12 +137,23 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
     artInHeader: options.artInHeader ?? spell.artInHeader,
   };
   const art = useSpellArt(spell);
-  const { units } = useUnits();
+  const { units: globalUnits } = useUnits();
+  const units = options.units ?? globalUnits;
   const display =
-    units === "ft" ? { ...spell, range: convertRange(spell.range, units) } : spell;
+    units === "ft"
+      ? {
+          ...spell,
+          range: convertRange(spell.range, units),
+          art: convertText(spell.art),
+          body: spell.body.map(convertText),
+          upgrade: convertText(spell.upgrade),
+        }
+      : spell;
   const layout = ready ? getCardLayout(display, effective) : null;
 
   const theme = { ...DEFAULT_THEME, ...(spell.theme ?? {}), ...(options.theme ?? {}) };
+  const frameColor = theme.frame ?? theme.ink;
+  const badgeColor = theme.badge ?? theme.ink;
 
   return (
     <div
@@ -216,14 +229,14 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
           <path
             d={FRAME_LAYERS.outerStroke}
             fill="none"
-            stroke={theme.ink}
+            stroke={frameColor}
             strokeWidth="1"
             strokeLinejoin="miter"
           />
           <path
             d={FRAME_LAYERS.innerStroke}
             fill="none"
-            stroke={theme.ink}
+            stroke={frameColor}
             strokeWidth="1"
             strokeLinejoin="miter"
           />
@@ -246,7 +259,7 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
               <path
                 d={BADGE_PATH}
                 fill={theme.paper}
-                stroke={theme.ink}
+                stroke={frameColor}
                 strokeWidth={1.31}
                 strokeLinejoin="round"
               />
@@ -270,7 +283,7 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
           }}
         >
           <svg viewBox="0 0 18 21" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-            <path d={BADGE_PATH} fill={theme.ink} />
+            <path d={BADGE_PATH} fill={badgeColor} />
             <path
               d={BADGE_PATH}
               fill={theme.paper}
@@ -293,9 +306,9 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
               width: `${TITLE.w}pt`,
             }}
           >
-            <TextLines layout={layout.title} x={0} y={0} weight={700} />
+            <TextLines layout={layout.title} x={0} y={0} weight={700} color={theme.title ?? theme.ink} />
             {(effective.showComponents !== false || effective.artInHeader) && (
-              <TextLines layout={layout.components} x={0} y={layout.componentsTop} />
+              <TextLines layout={layout.components} x={0} y={layout.componentsTop} color={theme.ink} />
             )}
           </div>
 
@@ -349,7 +362,7 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
             />
           </div>
 
-          <TextLines layout={layout.body} x={12} y={100.5} italic />
+          <TextLines layout={layout.body} x={12} y={100.5} italic color={theme.body ?? theme.ink} />
 
           <div
             style={{
@@ -372,6 +385,7 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
               fontSize: `${layout.footer.size}pt`,
               lineHeight: `${FOOTER.h}pt`,
               fontStyle: "italic",
+              color: theme.footer ?? theme.ink,
             }}
           >
             {layout.footer.text}

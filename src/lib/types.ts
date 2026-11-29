@@ -43,6 +43,13 @@ export interface CardTheme {
   accent: string;
   ink: string;
   paper: string;
+  /** Цвет обводки рамки иллюстрации и бейджа */
+  frame?: string;
+  /** Заливка бейджа уровня */
+  badge?: string;
+  title?: string;
+  body?: string;
+  footer?: string;
 }
 
 export const DEFAULT_THEME: CardTheme = {
@@ -50,6 +57,11 @@ export const DEFAULT_THEME: CardTheme = {
   accent: "#B9F3B7",
   ink: "#141313",
   paper: "#FFFFFF",
+  frame: "#141313",
+  badge: "#141313",
+  title: "#141313",
+  body: "#141313",
+  footer: "#141313",
 };
 
 export interface SpellRow {
@@ -75,6 +87,7 @@ export interface RenderOptions {
   showArt?: boolean;
   showComponents?: boolean;
   artInHeader?: boolean;
+  units?: "m" | "ft";
   showSchool?: boolean;
   showBadge?: boolean;
 }

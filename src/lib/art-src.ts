@@ -5,10 +5,10 @@ import type { Spell } from "./types";
 
 export async function resolveArtSrc(spell: Spell): Promise<string> {
   const school = normalizeSchool(spell.school) ?? "Воплощение";
-  if (!spell.image) return placeholderArt(spell.name, school);
+  if (!spell.image) return placeholderArt(spell.id, school);
   if (spell.image.startsWith("idb:")) {
     const data = await getImage(spell.image.slice(4));
-    return data ?? placeholderArt(spell.name, school);
+    return data ?? placeholderArt(spell.id, school);
   }
   return spell.image;
 }

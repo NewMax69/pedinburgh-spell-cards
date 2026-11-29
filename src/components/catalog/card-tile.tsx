@@ -13,9 +13,10 @@ interface Props {
   onToggle: (id: string) => void;
   onOpen: (spell: Spell) => void;
   onEdit?: (spell: Spell) => void;
+  units?: "m" | "ft";
 }
 
-export function CardTile({ spell, selected, onToggle, onOpen, onEdit }: Props) {
+export function CardTile({ spell, selected, onToggle, onOpen, onEdit, units }: Props) {
   const school = normalizeSchool(spell.school);
   const meta = school ? SCHOOL_META[school] : null;
 
@@ -35,7 +36,7 @@ export function CardTile({ spell, selected, onToggle, onOpen, onEdit }: Props) {
           className="block w-full cursor-pointer text-left"
           aria-label={`Открыть ${spell.name}`}
         >
-          <LazyCard spell={spell} />
+          <LazyCard spell={spell} units={units} />
         </button>
 
         <button

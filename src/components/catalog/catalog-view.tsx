@@ -27,6 +27,7 @@ import {
 } from "@/lib/client-store";
 import { SCHOOLS, SCHOOL_META } from "@/lib/schools";
 import { STANDARD_ART } from "@/lib/standard-art";
+import { toFeet } from "@/lib/units";
 import { cn } from "@/lib/cn";
 import type { Spell } from "@/lib/types";
 
@@ -52,6 +53,7 @@ export default function CatalogView({ initialSpells = [] }: { initialSpells?: Sp
   const [sort, setSort] = useState<SortKey>("level");
   const [adaptedOnly, setAdaptedOnly] = useState(false);
   const [rawOnly, setRawOnly] = useState(false);
+  const [units, setUnits] = useState<"m" | "ft">("m");
   const [components, setComponents] = useState<string[]>([]);
   const [classFilter, setClassFilter] = useState<string[]>([]);
   const [casting, setCasting] = useState("");
@@ -73,9 +75,10 @@ export default function CatalogView({ initialSpells = [] }: { initialSpells?: Sp
   }, [spells]);
 
   const all = useMemo(
-    () => [...customCards, ...applyDriveImages(spells, { ...standardById, ...driveMap })],
-    [customCards, spells, driveMap, standardById]
+    () => applyDriveImages(spells, { ...standardById, ...driveMap }),
+    [spells, driveMap, standardById]
   );
+  const customs = customCards;
 
   const counts = useMemo(() => {
     const byLevel = new Map<number, number>();
@@ -531,10 +534,20 @@ export default function CatalogView({ initialSpells = [] }: { initialSpells?: Sp
                 <option value="">Дистанция: любая</option>
                 {options.range.map((value) => (
                   <option key={value} value={value}>
-                    {value}
+                    {units === "ft" ? toFeet(value) : value}
                   </option>
                 ))}
               </select>
+
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] font-semibold text-ink-soft">
+                <input
+                  type="checkbox"
+                  checked={units === "ft"}
+                  onChange={(event) => setUnits(event.target.checked ? "ft" : "m")}
+                  className="h-3.5 w-3.5 accent-[#28624A]"
+                />
+                футы и мили
+              </label>
 
               <select
                 value={duration}
@@ -613,6 +626,7 @@ export default function CatalogView({ initialSpells = [] }: { initialSpells?: Sp
                     <CardTile
                       key={spell.id}
                       spell={spell}
+                      units={units}
                       selected={selection.has(spell.id)}
                       onToggle={selection.toggle}
                       onOpen={() => setDetail(spell)}
@@ -630,6 +644,39 @@ export default function CatalogView({ initialSpells = [] }: { initialSpells?: Sp
             <p className="font-display text-[22px] font-bold">Ничего не найдено</p>
             <p className="mt-1 text-[12.5px] text-muted">Попробуйте другой запрос или сбросьте фильтры.</p>
           </div>
+        ) : null}
+
+        {customs.length ? (
+          <section className="mt-12">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line/80 pb-2">
+              <div className="flex items-baseline gap-2.5">
+                <h2 className="font-display text-[26px] font-bold leading-none tracking-[-0.01em]">
+                  Мои карточки
+                </h2>
+                <span className="text-[11.5px] font-semibold text-muted">{customs.length}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => selection.addMany(customs.map((card) => card.id))}
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-line-strong bg-white px-2 text-[11px] font-semibold text-ink-soft transition-colors hover:border-ink/25 hover:text-ink"
+              >
+                <Plus className="h-3 w-3" /> печать
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {customs.map((card) => (
+                <CardTile
+                  key={card.id}
+                  spell={card}
+                  units={units}
+                  selected={selection.has(card.id)}
+                  onToggle={selection.toggle}
+                  onOpen={() => setDetail(card)}
+                  onEdit={openEditor}
+                />
+              ))}
+            </div>
+          </section>
         ) : null}
       </main>
 

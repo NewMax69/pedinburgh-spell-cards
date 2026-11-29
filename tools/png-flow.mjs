@@ -70,10 +70,10 @@ try {
 
   await send("Page.navigate", { url: `${BASE}/` });
   await sleep(3000);
-  const seed = readFileSync(`${ROOT}\\tools\\seed-check.js`, "utf8");
+  const seed = readFileSync(`${ROOT}\\${process.env.SEED ?? "tools/seed-check.js"}`, "utf8");
   await send("Runtime.evaluate", { expression: seed, awaitPromise: true });
 
-  await send("Page.navigate", { url: `${BASE}/editor?id=custom-check` });
+  await send("Page.navigate", { url: `${BASE}/editor?id=${process.env.CARD ?? "custom-check"}` });
   await sleep(5000);
 
   const click = await send("Runtime.evaluate", {

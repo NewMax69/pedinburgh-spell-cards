@@ -19,7 +19,7 @@ export function toFeet(text: string): string {
   const km = text.match(/^([\d.,]+)\s*км/i);
   if (km) {
     const value = Number(km[1].replace(",", "."));
-    const miles = Math.round((value / 1.60934) * 10) / 10;
+    const miles = Math.round((value / 1.60934) * 2) / 2;
     return `${String(miles).replace(".", ",")} мили`;
   }
   return text;
@@ -36,7 +36,7 @@ export function toMeters(text: string): string {
   const miles = text.match(/^([\d.,]+)\s*мил/i);
   if (miles) {
     const value = Number(miles[1].replace(",", "."));
-    const km = Math.round(value * 1.60934 * 10) / 10;
+    const km = Math.round(value * 1.60934 * 2) / 2;
     return `${String(km).replace(".", ",")} км`;
   }
   return text;
@@ -44,4 +44,18 @@ export function toMeters(text: string): string {
 
 export function convertRange(text: string, units: Units): string {
   return units === "ft" ? toFeet(text) : text;
+}
+
+/** Пересчёт метров/километров в футы/мили по всему тексту. */
+export function convertText(text: string): string {
+  if (!text) return text;
+  return text
+    .replace(
+      /(\d+(?:[.,]\d+)?)\s*(?:километров|километра|километр|км)(?![а-яёa-z])/gi,
+      (_, value: string) => toFeet(`${value} км`)
+    )
+    .replace(
+      /(\d+(?:[.,]\d+)?)\s*(?:метров|метра|метр|м)(?![а-яёa-z])/gi,
+      (_, value: string) => toFeet(`${value} метров`)
+    );
 }
