@@ -726,6 +726,7 @@ export default function EditorPage() {
                         ...theme,
                         [key]: value,
                         ...(key === "header" && !advancedColors ? { accent: value } : {}),
+                        ...(key === "paper" && !advancedColors ? { frame: value, badge: value } : {}),
                         ...(key === "ink" && !advancedColors
                           ? { title: undefined, body: undefined, footer: undefined, components: undefined, range: undefined }
                           : {}),
@@ -776,6 +777,8 @@ export default function EditorPage() {
                         theme: {
                           ...theme,
                           accent: theme.header,
+                          frame: theme.paper,
+                          badge: theme.paper,
                           title: undefined,
                           body: undefined,
                           footer: undefined,
