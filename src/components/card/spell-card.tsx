@@ -152,8 +152,15 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
   const layout = ready ? getCardLayout(display, effective) : null;
 
   const theme = { ...DEFAULT_THEME, ...(spell.theme ?? {}), ...(options.theme ?? {}) };
-  const frameColor = theme.frame ?? theme.ink;
-  const badgeColor = theme.badge ?? theme.ink;
+  const frameColor = theme.frame ?? "#FFFFFF";
+  const badgeColor = theme.badge ?? "#FFFFFF";
+  const strokeColor = theme.stroke ?? theme.ink;
+  const ink = theme.ink;
+  const titleColor = theme.title ?? ink;
+  const bodyColor = theme.body ?? ink;
+  const footerColor = theme.footer ?? ink;
+  const componentsColor = theme.components ?? ink;
+  const rangeColor = theme.range ?? ink;
 
   return (
     <div
@@ -190,7 +197,7 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
         }}
       >
         <svg viewBox="0 0 60 60" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-          <path d={FRAME_LAYERS.plate} fill={theme.paper} />
+          <path d={FRAME_LAYERS.plate} fill={frameColor} />
         </svg>
         {art.src ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -229,14 +236,14 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
           <path
             d={FRAME_LAYERS.outerStroke}
             fill="none"
-            stroke={frameColor}
+            stroke={strokeColor}
             strokeWidth="1"
             strokeLinejoin="miter"
           />
           <path
             d={FRAME_LAYERS.innerStroke}
             fill="none"
-            stroke={frameColor}
+            stroke={strokeColor}
             strokeWidth="1"
             strokeLinejoin="miter"
           />
@@ -258,14 +265,14 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
             <g transform="translate(0.14 0) scale(0.762)">
               <path
                 d={BADGE_PATH}
-                fill={theme.paper}
-                stroke={frameColor}
+                fill={frameColor}
+                stroke={strokeColor}
                 strokeWidth={1.31}
                 strokeLinejoin="round"
               />
             </g>
             <g transform="translate(7 8)">
-              <path d={RITUAL_PATH.d} fill={theme.ink} />
+              <path d={RITUAL_PATH.d} fill={ink} />
             </g>
           </svg>
         </div>
@@ -283,14 +290,14 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
           }}
         >
           <svg viewBox="0 0 18 21" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-            <path d={BADGE_PATH} fill={badgeColor} />
+            <path d={BADGE_PATH} fill={strokeColor} />
             <path
               d={BADGE_PATH}
-              fill={theme.paper}
+              fill={badgeColor}
               transform="translate(9 10.5) scale(0.8889 0.9048) translate(-9 -10.5)"
             />
             <g transform={`translate(${9 + (String(spell.level) === "1" ? -1.1 : 0)} 10)`}>
-              <path d={DIGIT_PATHS[String(spell.level)]?.d ?? DIGIT_PATHS["0"].d} fill={theme.ink} />
+              <path d={DIGIT_PATHS[String(spell.level)]?.d ?? DIGIT_PATHS["0"].d} fill={ink} />
             </g>
           </svg>
         </div>
@@ -306,9 +313,9 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
               width: `${TITLE.w}pt`,
             }}
           >
-            <TextLines layout={layout.title} x={0} y={0} weight={700} color={theme.title ?? theme.ink} />
+            <TextLines layout={layout.title} x={0} y={0} weight={700} color={titleColor} />
             {(effective.showComponents !== false || effective.artInHeader) && (
-              <TextLines layout={layout.components} x={0} y={layout.componentsTop} color={theme.ink} />
+              <TextLines layout={layout.components} x={0} y={layout.componentsTop} color={componentsColor} />
             )}
           </div>
 
@@ -335,6 +342,7 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
                   fontWeight: 700,
                   fontStyle: "italic",
                   whiteSpace: "nowrap",
+                  color: rangeColor,
                 }}
               >
                 {cell.text}
@@ -362,7 +370,7 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
             />
           </div>
 
-          <TextLines layout={layout.body} x={12} y={100.5} italic color={theme.body ?? theme.ink} />
+          <TextLines layout={layout.body} x={12} y={100.5} italic color={bodyColor} />
 
           <div
             style={{
@@ -385,7 +393,7 @@ export const SpellCard = memo(function SpellCard({ spell, options = {}, classNam
               fontSize: `${layout.footer.size}pt`,
               lineHeight: `${FOOTER.h}pt`,
               fontStyle: "italic",
-              color: theme.footer ?? theme.ink,
+              color: footerColor,
             }}
           >
             {layout.footer.text}

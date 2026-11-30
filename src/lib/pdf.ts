@@ -169,6 +169,9 @@ async function drawCard(
   const H = page.getHeight();
   const yTop = H - top;
   const ink = hexToRgb(theme.ink);
+  const stroke = hexToRgb(theme.stroke ?? theme.ink);
+  const frameFill = hexToRgb(theme.frame ?? "#FFFFFF");
+  const badgeFill = hexToRgb(theme.badge ?? "#FFFFFF");
   const paper = hexToRgb(theme.paper);
 
   if (theme.paper.toLowerCase() !== "#ffffff") {
@@ -196,7 +199,7 @@ async function drawCard(
       height: 54,
     });
   }
-  const frameSrc = await getFramePng(theme.frame ?? theme.ink, theme.paper);
+  const frameSrc = await getFramePng(theme.stroke ?? theme.ink, theme.frame ?? "#FFFFFF");
   const frame = await embedImage(doc, frameSrc, images);
   if (frame) {
     page.drawImage(frame, {
@@ -213,8 +216,8 @@ async function drawCard(
       x: x + RITUAL.x + RITUAL.offsetX,
       y: yTop - RITUAL.y,
       scale: RITUAL.scale,
-      color: paper,
-      borderColor: ink,
+      color: frameFill,
+      borderColor: stroke,
       borderWidth: 1.31,
     });
     page.drawSvgPath(RITUAL_PATH.d, {
@@ -228,14 +231,14 @@ async function drawCard(
   page.drawSvgPath(BADGE_PATH, {
     x: x + BADGE.x,
     y: yTop - BADGE.y,
-    color: hexToRgb(theme.badge ?? theme.ink),
+    color: stroke,
   });
   const innerScale = 0.9;
   page.drawSvgPath(BADGE_PATH, {
     x: x + BADGE.x + (BADGE.w * (1 - innerScale)) / 2,
     y: yTop - BADGE.y - (BADGE.h * (1 - innerScale)) / 2,
     scale: innerScale,
-    color: paper,
+    color: badgeFill,
   });
   const levelGlyph = DIGIT_PATHS[String(spell.level)] ?? DIGIT_PATHS["0"];
   page.drawSvgPath(levelGlyph.d, {
@@ -272,7 +275,7 @@ async function drawCard(
         layout.components.size,
         fonts,
         false,
-        ink
+        hexToRgb(theme.components ?? theme.ink)
       );
     }
   }
@@ -285,7 +288,7 @@ async function drawCard(
       y: yTop - (RANGE.y + baselineOffset(fonts, cell.size, RANGE.h)),
       size: cell.size,
       font: fonts.boldItalic,
-      color: ink,
+      color: hexToRgb(theme.range ?? theme.ink),
     });
   });
   RANGE.sep.forEach((offset) => {

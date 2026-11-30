@@ -55,10 +55,22 @@ function Label({ children, hint }: { children: React.ReactNode; hint?: string })
 
 const THEMES: { name: string; theme: CardTheme }[] = [
   { name: "Классика", theme: { ...DEFAULT_THEME } },
-  { name: "Изумруд", theme: { header: "#CDEFC9", accent: "#79C077", ink: "#101A12", paper: "#FFFFFF" } },
-  { name: "Пергамент", theme: { header: "#EFDFC0", accent: "#C9A96A", ink: "#2A2013", paper: "#FBF5E8" } },
-  { name: "Ночь", theme: { header: "#2B3B57", accent: "#8FB4E8", ink: "#F2F5FA", paper: "#1B2433" } },
-  { name: "Пепел", theme: { header: "#DEDCD6", accent: "#A9A49A", ink: "#1A1917", paper: "#F7F6F3" } },
+  {
+    name: "Изумруд",
+    theme: { header: "#CDEFC9", accent: "#79C077", ink: "#101A12", paper: "#FFFFFF", frame: "#FFFFFF", badge: "#FFFFFF", stroke: "#101A12" },
+  },
+  {
+    name: "Пергамент",
+    theme: { header: "#EFDFC0", accent: "#C9A96A", ink: "#2A2013", paper: "#FBF5E8", frame: "#FBF5E8", badge: "#FBF5E8", stroke: "#2A2013" },
+  },
+  {
+    name: "Ночь",
+    theme: { header: "#2B3B57", accent: "#8FB4E8", ink: "#F2F5FA", paper: "#1B2433", frame: "#1B2433", badge: "#1B2433", stroke: "#F2F5FA" },
+  },
+  {
+    name: "Пепел",
+    theme: { header: "#DEDCD6", accent: "#A9A49A", ink: "#1A1917", paper: "#F7F6F3", frame: "#F7F6F3", badge: "#F7F6F3", stroke: "#1A1917" },
+  },
 ];
 
 const splitBody = (value: string) =>
@@ -694,35 +706,44 @@ export default function EditorPage() {
                       ["Акцент", "accent"],
                       ["Рамка", "frame"],
                       ["Значок", "badge"],
+                      ["Обводка", "stroke"],
                       ["Бумага", "paper"],
                       ["Заголовок", "title"],
-                      ["Текст", "body"],
-                      ["Подпись", "footer"],
+                      ["Текст описания", "body"],
+                      ["Компоненты", "components"],
+                      ["Дистанция", "range"],
+                      ["Школа", "footer"],
                     ] as const)
                   : ([
                       ["Шапка", "header"],
                       ["Бумага", "paper"],
                       ["Текст", "ink"],
                     ] as const)
-                ).map(([label, key]) => (
-                  <label key={key} className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={theme[key] ?? theme.ink}
-                      onChange={(event) =>
-                        update({
-                          theme: {
-                            ...theme,
-                            [key]: event.target.value,
-                            ...(key === "header" && !advancedColors ? { accent: event.target.value } : {}),
-                          } as CardTheme,
-                        })
-                      }
-                      className="h-8 w-9 cursor-pointer rounded border border-line bg-white p-0.5"
-                    />
-                    <span className="text-[11.5px] font-semibold text-ink-soft">{label}</span>
-                  </label>
-                ))}
+                ).map(([label, key]) => {
+                  const apply = (value: string) =>
+                    update({
+                      theme: {
+                        ...theme,
+                        [key]: value,
+                        ...(key === "header" && !advancedColors ? { accent: value } : {}),
+                        ...(key === "ink" && !advancedColors
+                          ? { title: undefined, body: undefined, footer: undefined, components: undefined, range: undefined }
+                          : {}),
+                      } as CardTheme,
+                    });
+                  return (
+                    <label key={key} className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={theme[key] ?? (key === "ink" ? theme.ink : "#FFFFFF")}
+                        onChange={(event) => apply(event.target.value)}
+                        onInput={(event) => apply((event.target as HTMLInputElement).value)}
+                        className="h-8 w-9 cursor-pointer rounded border border-line bg-white p-0.5"
+                      />
+                      <span className="text-[11.5px] font-semibold text-ink-soft">{label}</span>
+                    </label>
+                  );
+                })}
               </div>
 
               <div className="mt-3 divide-y divide-line/60">
@@ -755,11 +776,11 @@ export default function EditorPage() {
                         theme: {
                           ...theme,
                           accent: theme.header,
-                          frame: theme.ink,
-                          badge: theme.ink,
-                          title: theme.ink,
-                          body: theme.ink,
-                          footer: theme.ink,
+                          title: undefined,
+                          body: undefined,
+                          footer: undefined,
+                          components: undefined,
+                          range: undefined,
                         } as CardTheme,
                       });
                     }

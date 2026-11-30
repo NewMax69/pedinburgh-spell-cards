@@ -43,13 +43,17 @@ export interface CardTheme {
   accent: string;
   ink: string;
   paper: string;
-  /** Цвет обводки рамки иллюстрации и бейджа */
+  /** Заливка паспарту рамки иллюстрации */
   frame?: string;
-  /** Заливка бейджа уровня */
+  /** Заливка значка уровня */
   badge?: string;
+  /** Обводка рамки и значка */
+  stroke?: string;
   title?: string;
   body?: string;
   footer?: string;
+  components?: string;
+  range?: string;
 }
 
 export const DEFAULT_THEME: CardTheme = {
@@ -57,6 +61,9 @@ export const DEFAULT_THEME: CardTheme = {
   accent: "#B9F3B7",
   ink: "#141313",
   paper: "#FFFFFF",
+  frame: "#FFFFFF",
+  badge: "#FFFFFF",
+  stroke: "#141313",
 };
 
 export interface SpellRow {
