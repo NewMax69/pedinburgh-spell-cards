@@ -711,7 +711,7 @@ export default function EditorPage() {
                       ["Заголовок", "title"],
                       ["Текст описания", "body"],
                       ["Компоненты", "components"],
-                      ["Дистанция", "range"],
+                      ["Накладывание/Дистанция/Длительность", "range"],
                       ["Школа", "footer"],
                     ] as const)
                   : ([
@@ -741,7 +741,7 @@ export default function EditorPage() {
                         onInput={(event) => apply((event.target as HTMLInputElement).value)}
                         className="h-8 w-9 cursor-pointer rounded border border-line bg-white p-0.5"
                       />
-                      <span className="text-[11.5px] font-semibold text-ink-soft">{label}</span>
+                      <span className="text-[11.5px] font-semibold leading-tight text-ink-soft">{label}</span>
                     </label>
                   );
                 })}
