@@ -13,7 +13,8 @@ export function toFeet(text: string): string {
   const meters = text.match(/^([\d.,]+)\s*метр/i);
   if (meters) {
     const value = Number(meters[1].replace(",", "."));
-    const feet = Math.max(5, Math.round((value * FT_PER_M) / 5) * 5);
+    // конвенция D&D: 1,5 м = 5 футов; округляем вниз до 5, чтобы 10 м → 30, а не 35
+    const feet = Math.max(5, Math.floor(value / 1.5) * 5);
     return `${feet} футов`;
   }
   const km = text.match(/^([\d.,]+)\s*км/i);

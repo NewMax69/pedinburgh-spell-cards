@@ -56,13 +56,14 @@ export function AppHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <Link
-            href="/editor"
+          <button
+            type="button"
+            onClick={() => window.location.assign(`/editor?new=${Date.now()}`)}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3 text-[12.5px] font-semibold text-white transition-colors hover:bg-accent-deep"
           >
             <Plus className="h-4 w-4" />
             <span className="hidden sm:inline">Создать</span>
-          </Link>
+          </button>
         </div>
       </div>
 

@@ -57,11 +57,6 @@ export const DEFAULT_THEME: CardTheme = {
   accent: "#B9F3B7",
   ink: "#141313",
   paper: "#FFFFFF",
-  frame: "#141313",
-  badge: "#141313",
-  title: "#141313",
-  body: "#141313",
-  footer: "#141313",
 };
 
 export interface SpellRow {

@@ -152,6 +152,7 @@ export default function EditorPage() {
   const [imageUrl, setImageUrl] = useState("");
   const [customPresets, setCustomPresets] = useState<{ name: string; theme: CardTheme }[]>([]);
   const [presetName, setPresetName] = useState("");
+  const [advancedColors, setAdvancedColors] = useState(false);
   const artRef = useRef<HTMLTextAreaElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const upgradeRef = useRef<HTMLTextAreaElement>(null);
@@ -687,50 +688,41 @@ export default function EditorPage() {
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {(
-                  [
-                    ["Шапка", "header"],
-                    ["Рамка", "frame"],
-                    ["Значок", "badge"],
-                    ["Бумага", "paper"],
-                    ["Заголовок", "title"],
-                    ["Текст", "body"],
-                    ["Подпись", "footer"],
-                  ] as const
+                {(advancedColors
+                  ? ([
+                      ["Шапка", "header"],
+                      ["Акцент", "accent"],
+                      ["Рамка", "frame"],
+                      ["Значок", "badge"],
+                      ["Бумага", "paper"],
+                      ["Заголовок", "title"],
+                      ["Текст", "body"],
+                      ["Подпись", "footer"],
+                    ] as const)
+                  : ([
+                      ["Шапка", "header"],
+                      ["Бумага", "paper"],
+                      ["Текст", "ink"],
+                    ] as const)
                 ).map(([label, key]) => (
                   <label key={key} className="flex items-center gap-2">
                     <input
                       type="color"
                       value={theme[key] ?? theme.ink}
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        const follows = theme.accent.toLowerCase() === theme.header.toLowerCase();
+                      onChange={(event) =>
                         update({
                           theme: {
                             ...theme,
-                            [key]: value,
-                            ...(key === "header" && follows ? { accent: value } : {}),
+                            [key]: event.target.value,
+                            ...(key === "header" && !advancedColors ? { accent: event.target.value } : {}),
                           } as CardTheme,
-                        });
-                      }}
+                        })
+                      }
                       className="h-8 w-9 cursor-pointer rounded border border-line bg-white p-0.5"
                     />
                     <span className="text-[11.5px] font-semibold text-ink-soft">{label}</span>
                   </label>
                 ))}
-                {theme.accent.toLowerCase() !== theme.header.toLowerCase() ? (
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={theme.accent}
-                      onChange={(event) =>
-                        update({ theme: { ...theme, accent: event.target.value } as CardTheme })
-                      }
-                      className="h-8 w-9 cursor-pointer rounded border border-line bg-white p-0.5"
-                    />
-                    <span className="text-[11.5px] font-semibold text-ink-soft">Акцент</span>
-                  </label>
-                ) : null}
               </div>
 
               <div className="mt-3 divide-y divide-line/60">
@@ -755,17 +747,25 @@ export default function EditorPage() {
                   label="Строка компонентов"
                 />
                 <Switch
-                  checked={theme.accent.toLowerCase() !== theme.header.toLowerCase()}
-                  onChange={(value) =>
-                    update({
-                      theme: {
-                        ...theme,
-                        accent: value ? "#8FD48C" : theme.header,
-                      } as CardTheme,
-                    })
-                  }
-                  label="Свой цвет акцента"
-                  hint="Включите, чтобы менять акцент отдельно от шапки"
+                  checked={advancedColors}
+                  onChange={(value) => {
+                    setAdvancedColors(value);
+                    if (!value) {
+                      update({
+                        theme: {
+                          ...theme,
+                          accent: theme.header,
+                          frame: theme.ink,
+                          badge: theme.ink,
+                          title: theme.ink,
+                          body: theme.ink,
+                          footer: theme.ink,
+                        } as CardTheme,
+                      });
+                    }
+                  }}
+                  label="Все цвета отдельно"
+                  hint="Включите, чтобы менять рамку, бейдж, тексты и акцент по отдельности"
                 />
               </div>
             </section>

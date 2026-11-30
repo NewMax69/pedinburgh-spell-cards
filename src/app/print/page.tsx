@@ -29,7 +29,7 @@ export default function PrintPage() {
   const { ids, count, remove, clear, reorder } = useSelection();
 
   const [cutMarks, setCutMarks] = useState(true);
-  const [pageNumbers, setPageNumbers] = useState(false);
+  const [pageNumbers, setPageNumbers] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);

@@ -54,6 +54,7 @@ export default function CatalogView({ initialSpells = [] }: { initialSpells?: Sp
   const [adaptedOnly, setAdaptedOnly] = useState(false);
   const [rawOnly, setRawOnly] = useState(false);
   const [units, setUnits] = useState<"m" | "ft">("m");
+  const [customInCatalog, setCustomInCatalog] = useState(false);
   const [components, setComponents] = useState<string[]>([]);
   const [classFilter, setClassFilter] = useState<string[]>([]);
   const [casting, setCasting] = useState("");
@@ -74,11 +75,15 @@ export default function CatalogView({ initialSpells = [] }: { initialSpells?: Sp
     return Object.fromEntries(byKey);
   }, [spells]);
 
-  const all = useMemo(
-    () => applyDriveImages(spells, { ...standardById, ...driveMap }),
-    [spells, driveMap, standardById]
-  );
+  const all = useMemo(() => {
+    const base = applyDriveImages(spells, { ...standardById, ...driveMap });
+    return customInCatalog ? [...base, ...customCards] : base;
+  }, [spells, driveMap, standardById, customInCatalog, customCards]);
   const customs = customCards;
+
+  useEffect(() => {
+    setCustomInCatalog(localStorage.getItem("pedinburgh:customInCatalog") === "1");
+  }, []);
 
   const counts = useMemo(() => {
     const byLevel = new Map<number, number>();
@@ -114,34 +119,61 @@ export default function CatalogView({ initialSpells = [] }: { initialSpells?: Sp
   const hasComponent = (text: string, letter: string) =>
     new RegExp(`(^|[^А-ЯЁ])${letter}([^А-ЯЁ]|$)`).test(text.toUpperCase());
 
-  const filtered = useMemo(() => {
+  const matchesSpell = (spell: Spell) => {
     const needle = query.trim().toLowerCase();
-    const list = all.filter((spell) => {
-      if (levels.length > 0 && !levels.includes(spell.level)) return false;
-      if (schools.length > 0 && !schools.includes(spell.school)) return false;
-      if (ritualOnly && !spell.ritual) return false;
-      const isAdapted = Boolean(spell.custom) || spell.status === "edited";
-      if (adaptedOnly && !isAdapted) return false;
-      if (rawOnly && isAdapted) return false;
-      if (components.length && !components.every((letter) => hasComponent(spell.components, letter))) return false;
-      if (classFilter.length && !classFilter.some((name) => (spell.classes ?? []).includes(name))) return false;
-      if (casting && spell.casting !== casting) return false;
-      if (range && spell.range !== range) return false;
-      if (duration && spell.duration !== duration) return false;
-      if (!needle) return true;
-      return (
-        spell.name.toLowerCase().includes(needle) ||
-        (spell.altName ?? "").toLowerCase().includes(needle) ||
-        spell.school.toLowerCase().includes(needle) ||
-        spell.components.toLowerCase().includes(needle)
-      );
-    });
+    if (levels.length > 0 && !levels.includes(spell.level)) return false;
+    if (schools.length > 0 && !schools.includes(spell.school)) return false;
+    if (ritualOnly && !spell.ritual) return false;
+    const isAdapted = Boolean(spell.custom) || spell.status === "edited";
+    if (adaptedOnly && !isAdapted) return false;
+    if (rawOnly && isAdapted) return false;
+    if (components.length) {
+      const base = spell.components.split("(")[0].toUpperCase();
+      const set = new Set(base.match(/[ВСМ]/g) ?? []);
+      if (set.size !== components.length || !components.every((letter) => set.has(letter))) return false;
+    }
+    if (classFilter.length && !classFilter.some((name) => (spell.classes ?? []).includes(name))) return false;
+    if (casting && spell.casting !== casting) return false;
+    if (range && spell.range !== range) return false;
+    if (duration && spell.duration !== duration) return false;
+    if (!needle) return true;
+    return (
+      spell.name.toLowerCase().includes(needle) ||
+      (spell.altName ?? "").toLowerCase().includes(needle) ||
+      spell.school.toLowerCase().includes(needle) ||
+      spell.components.toLowerCase().includes(needle)
+    );
+  };
+
+  const filterDeps = [
+    levels,
+    schools,
+    ritualOnly,
+    adaptedOnly,
+    rawOnly,
+    components,
+    classFilter,
+    casting,
+    range,
+    duration,
+    query,
+  ];
+
+  const filtered = useMemo(() => {
+    const list = all.filter(matchesSpell);
     return [...list].sort((a, b) => {
       if (sort === "name") return a.name.localeCompare(b.name, "ru");
       if (sort === "school") return a.school.localeCompare(b.school, "ru") || a.name.localeCompare(b.name, "ru");
       return a.level - b.level || a.name.localeCompare(b.name, "ru");
     });
-  }, [all, levels, schools, ritualOnly, adaptedOnly, rawOnly, components, classFilter, casting, range, duration, query, sort]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [all, ...filterDeps, sort]);
+
+  const visibleCustoms = useMemo(
+    () => customs.filter(matchesSpell),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [customs, ...filterDeps]
+  );
 
   const groups = useMemo(() => {
     const map = new Map<number, Spell[]>();
@@ -539,16 +571,6 @@ export default function CatalogView({ initialSpells = [] }: { initialSpells?: Sp
                 ))}
               </select>
 
-              <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] font-semibold text-ink-soft">
-                <input
-                  type="checkbox"
-                  checked={units === "ft"}
-                  onChange={(event) => setUnits(event.target.checked ? "ft" : "m")}
-                  className="h-3.5 w-3.5 accent-[#28624A]"
-                />
-                футы и мили
-              </label>
-
               <select
                 value={duration}
                 onChange={(event) => setDuration(event.target.value)}
@@ -562,6 +584,29 @@ export default function CatalogView({ initialSpells = [] }: { initialSpells?: Sp
                   </option>
                 ))}
               </select>
+
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] font-semibold text-ink-soft">
+                <input
+                  type="checkbox"
+                  checked={units === "ft"}
+                  onChange={(event) => setUnits(event.target.checked ? "ft" : "m")}
+                  className="h-3.5 w-3.5 accent-[#28624A]"
+                />
+                футы и мили
+              </label>
+
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] font-semibold text-ink-soft">
+                <input
+                  type="checkbox"
+                  checked={customInCatalog}
+                  onChange={(event) => {
+                    setCustomInCatalog(event.target.checked);
+                    localStorage.setItem("pedinburgh:customInCatalog", event.target.checked ? "1" : "0");
+                  }}
+                  className="h-3.5 w-3.5 accent-[#28624A]"
+                />
+                мои карточки в каталоге
+              </label>
             </div>
           ) : null}
         </div>
@@ -646,25 +691,25 @@ export default function CatalogView({ initialSpells = [] }: { initialSpells?: Sp
           </div>
         ) : null}
 
-        {customs.length ? (
+        {!customInCatalog && visibleCustoms.length ? (
           <section className="mt-12">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line/80 pb-2">
               <div className="flex items-baseline gap-2.5">
                 <h2 className="font-display text-[26px] font-bold leading-none tracking-[-0.01em]">
                   Мои карточки
                 </h2>
-                <span className="text-[11.5px] font-semibold text-muted">{customs.length}</span>
+                <span className="text-[11.5px] font-semibold text-muted">{visibleCustoms.length}</span>
               </div>
               <button
                 type="button"
-                onClick={() => selection.addMany(customs.map((card) => card.id))}
+                onClick={() => selection.addMany(visibleCustoms.map((card) => card.id))}
                 className="inline-flex h-7 items-center gap-1 rounded-lg border border-line-strong bg-white px-2 text-[11px] font-semibold text-ink-soft transition-colors hover:border-ink/25 hover:text-ink"
               >
                 <Plus className="h-3 w-3" /> печать
               </button>
             </div>
             <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {customs.map((card) => (
+              {visibleCustoms.map((card) => (
                 <CardTile
                   key={card.id}
                   spell={card}
